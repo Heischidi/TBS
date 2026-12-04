@@ -65,6 +65,7 @@ export default async function ProfilePage() {
   const serializedUser = {
     name: user.name,
     email: user.email,
+    role: user.role,
     createdAt: user.createdAt.toISOString(),
     customer: user.customer
       ? {

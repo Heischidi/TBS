@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -48,6 +49,7 @@ interface ProfileClientProps {
   user: {
     name: string;
     email: string;
+    role?: string;
     createdAt: Date | string;
     customer: {
       phone: string | null;
@@ -94,13 +96,23 @@ export function ProfileClient({ user }: ProfileClientProps) {
             <p className="text-text-muted text-xs uppercase tracking-wider mt-0.5 break-all">{user.email}</p>
           </div>
         </div>
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 border border-white/10 px-4 py-2.5 text-xs uppercase tracking-wider text-text-secondary hover:text-white hover:border-white transition-colors"
-        >
-          <LogOut size={13} />
-          Sign Out
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {(user.role === "ADMIN" || user.role === "SUPER_ADMIN") && (
+            <Link
+              href="/admin/dashboard"
+              className="flex items-center gap-2 bg-brand-pink text-white px-4 py-2.5 text-xs font-medium uppercase tracking-wider hover:bg-brand-pink/80 transition-colors"
+            >
+              Admin Panel
+            </Link>
+          )}
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 border border-white/10 px-4 py-2.5 text-xs uppercase tracking-wider text-text-secondary hover:text-white hover:border-white transition-colors"
+          >
+            <LogOut size={13} />
+            Sign Out
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}

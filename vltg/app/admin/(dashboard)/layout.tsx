@@ -8,7 +8,10 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/admin/login");
+  const role = session?.user?.role;
+  if (!session?.user || (role !== "ADMIN" && role !== "SUPER_ADMIN")) {
+    redirect("/admin/login");
+  }
 
   return (
     <AdminShell user={session.user as { name?: string | null; email?: string | null; role?: string }}>

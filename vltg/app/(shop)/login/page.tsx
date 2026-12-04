@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -101,17 +101,15 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  useEffect(() => {
+  const [success, setSuccess] = useState(() => {
     if (searchParams.get("registered") === "true") {
-      setSuccess("Account created successfully. Please sign in.");
-    } else if (searchParams.get("reset") === "success") {
-      setSuccess(
-        "Password updated successfully. Please sign in with your new password."
-      );
+      return "Account created successfully. Please sign in.";
     }
-  }, [searchParams]);
+    if (searchParams.get("reset") === "success") {
+      return "Password updated successfully. Please sign in with your new password.";
+    }
+    return "";
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,7 +119,7 @@ function LoginForm() {
 
     try {
       const res = await signIn("credentials", {
-        email,
+        email: email.trim(),
         password,
         redirect: false,
       });
@@ -130,6 +128,13 @@ function LoginForm() {
         setError("Invalid email or password");
         setLoading(false);
       } else {
+        const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+        const sessionData = await sessionRes.json().catch(() => null);
+        const role = sessionData?.user?.role;
+        if (role === "ADMIN" || role === "SUPER_ADMIN") {
+          window.location.assign("/admin/dashboard");
+          return;
+        }
         router.push("/");
         router.refresh();
       }

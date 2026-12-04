@@ -14,20 +14,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
+        const rawEmail = credentials?.email;
+        const rawPassword = credentials?.password;
+        if (typeof rawEmail !== "string" || typeof rawPassword !== "string") {
           return null;
         }
 
-        const user = await db.user.findUnique({
-          where: { email: credentials.email as string },
+        const email = rawEmail.trim();
+        if (!email || !rawPassword) {
+          return null;
+        }
+
+        const user = await db.user.findFirst({
+          where: { email: { equals: email, mode: "insensitive" } },
         });
 
         if (!user) return null;
 
-        const isValid = await bcrypt.compare(
-          credentials.password as string,
-          user.password
-        );
+        const isValid = await bcrypt.compare(rawPassword, user.password);
 
         if (!isValid) return null;
 

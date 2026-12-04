@@ -1,35 +1,64 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useState, Suspense } from "react";
+import { signIn, signOut, useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Lock, Mail, Loader2 } from "lucide-react";
 
-export default function AdminLoginPage() {
-  const router = useRouter();
+function AdminLoginForm() {
+  const { data: session } = useSession();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    searchParams.get("error") === "unauthorized"
+      ? "That account does not have admin access. Sign in with an admin account."
+      : ""
+  );
+
+  const signedInCustomerEmail =
+    session?.user &&
+    session.user.role !== "ADMIN" &&
+    session.user.role !== "SUPER_ADMIN"
+      ? session.user.email
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    try {
+      const res = await signIn("credentials", {
+        email: email.trim(),
+        password,
+        redirect: false,
+      });
 
-    if (res?.error) {
-      setError("Invalid email or password");
+      if (res?.error) {
+        setError("Invalid email or password");
+        setLoading(false);
+        return;
+      }
+
+      const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+      const sessionData = await sessionRes.json().catch(() => null);
+      const role = sessionData?.user?.role;
+
+      if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
+        await signOut({ redirect: false });
+        setError("This account does not have admin permissions. Please use an admin account.");
+        setLoading(false);
+        return;
+      }
+
+      window.location.assign("/admin/dashboard");
+    } catch {
+      setError("Sign in failed. Please try again.");
       setLoading(false);
-    } else {
-      router.push("/admin/dashboard");
     }
   };
 
@@ -54,6 +83,12 @@ export default function AdminLoginPage() {
         {/* Card */}
         <div className="glass rounded-sm p-8">
           <h2 className="font-display text-2xl text-white tracking-wider mb-8">SIGN IN</h2>
+
+          {signedInCustomerEmail && !error && (
+            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs px-4 py-3 mb-6 rounded-sm">
+              Signed in on storefront as {signedInCustomerEmail}. Enter admin credentials below to switch to the Admin Panel.
+            </div>
+          )}
 
           {error && (
             <motion.div
@@ -129,5 +164,13 @@ export default function AdminLoginPage() {
         </p>
       </motion.div>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black" />}>
+      <AdminLoginForm />
+    </Suspense>
   );
 }
